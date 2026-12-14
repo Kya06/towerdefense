@@ -8,6 +8,8 @@ Open `dist/index.html` in a browser with WebGL 2 enabled after building. The pag
 
 Browser storage saves coins, diamonds, tower ranks, owned towers, equipment, campaign stars and sound settings after each change. Keep using the same browser and address. The local file and development server have separate saves. Reloading abandons the current run but keeps previously banked rewards. The game keeps a spare copy of the last save that loaded. If a save is damaged, it restores that copy and keeps the damaged one under `sporebound-v1-damaged-` in browser storage.
 
+To host the game, run `npm run build` and then `node web.mjs`. Upload the `site` folder to any static host. With GitHub Pages set to GitHub Actions, each push to `main` publishes it.
+
 ## How to play
 
 Follow the paths around the Great Oak or press **M** to travel to a shop. Step into the glowing circle at each entrance. Acorn Atelier sells hats, including a wearable frog. Wisp Works sells light trails. Both use the same coins as the tower shop. You can switch between purchased items for free.

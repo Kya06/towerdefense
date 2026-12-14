@@ -79,16 +79,16 @@ const hud = $("#hud"),
 const types = game.catalog(raw),
   shopOrder = [...types].sort((a, b) => a.requiredStars - b.requiredStars),
   key = "sporebound-v1";
-let profile = game.fresh(),
-  persist = true;
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  profile = game.readProfile(saved);
-  if (saved?.amber != null || saved?.ranks != null) save();
-} catch {
-  persist = false;
-}
+const opened = game.openSave(() => localStorage, key);
+let profile = opened.profile,
+  persist = opened.writable;
+const saveNote = {
+  restored: "Save damaged. Your last backup was restored.",
+  reset: "Save damaged. A new one was started.",
+}[opened.status];
 function save() {
+  // Never replace a damaged save that could not be copied first.
+  if (!opened.writable) return;
   try {
     localStorage.setItem(key, JSON.stringify(profile));
   } catch {
@@ -411,7 +411,8 @@ let p,
   zoom = 1;
 let pointer = { x: innerWidth / 2, y: innerHeight / 2 },
   drag,
-  fire = false,
+  // Pointer that is casting, so lifting another finger leaves it alone.
+  firing = null,
   goal,
   stick,
   joy = { x: 0, z: 0 },
@@ -422,7 +423,7 @@ const held = new Map();
 const physicalKey = (e) => e.code || e.key.toLowerCase();
 const movingByKey = () => [...held.values()].some((key) => key !== "shift");
 function start(d) {
-  activeCircle = null;
+  activeCircle = returnTo = null;
   r = d ? game.run(d, profile.stars, selectedMap, selectedChapter) : null;
   p = {
     x: d ? r.map.spawn.x : entrance.x,
@@ -445,31 +446,62 @@ function start(d) {
   if (r) r.terrain = view.terrain;
   close();
 }
+// Redraws replace buttons. Put keyboard focus back on the same action so the
+// next Enter cannot fall through to a game shortcut.
+function keepFocus(draw) {
+  const el = document.activeElement,
+    root = el?.closest?.("#hud, #towerPanel, #overlay"),
+    id = el?.dataset?.action;
+  draw();
+  if (!root || !id || el.isConnected) return;
+  const again = root.querySelector(
+    '[data-action="' + id + '"]:not([hidden], :disabled)',
+  );
+  if (again) again.focus({ preventScroll: true });
+  else if (document.activeElement === document.body)
+    (root === towerPanel
+      ? towerPanel.querySelector("button") || hud.querySelector(".slot")
+      : overlay.querySelector(".panel")
+    )?.focus({ preventScroll: true });
+}
+let returnTo = null;
 function clearInput() {
   held.clear();
   if (p) {
     p.jumping = false;
     p.buffer = 0;
   }
-  fire = false;
-  drag = stick = goal = touching = null;
+  drag = stick = goal = touching = firing = null;
   joy = { x: 0, z: 0 };
 }
 function close() {
   mode = "";
   overlay.innerHTML = "";
   clearInput();
+  hud.inert = false;
   renderHUD();
+  if (returnTo)
+    hud
+      .querySelector('[data-action="' + returnTo + '"]')
+      ?.focus({ preventScroll: true });
+  returnTo = null;
 }
 function dialog(id, title, content, wide = false, canClose = true) {
-  if (!mode) $("#notice").textContent = "";
+  if (!mode) {
+    $("#notice").textContent = "";
+    const el = document.activeElement;
+    returnTo = hud.contains(el) ? el.dataset.action : null;
+  }
+  hud.inert = true;
   hideTip();
   dismissTower();
   mode = id;
   clearInput();
   overlay.dataset.page = id;
   overlay.innerHTML =
-    '<section role="dialog" aria-modal="true" class="panel ' +
+    '<section role="dialog" aria-modal="true" tabindex="-1" aria-label="' +
+    title +
+    '" class="panel ' +
     (wide ? "wide" : "") +
     '"><div class="heads">' +
     (id === "map" ? btn("map", svg(ArrowLeft) + "Back", "levelBack", "Back to maps") : "") +
@@ -482,16 +514,20 @@ function dialog(id, title, content, wide = false, canClose = true) {
     "</div></div>" +
     content +
     "</section>";
+  // Start on the panel so a held jump or wave key cannot press a button.
+  overlay.querySelector(".panel").focus({ preventScroll: true });
 }
 const trait = (t) =>
   ({
     8: "root duration",
     9: "spore yield",
-    10: "haste",
+    10: "attack speed",
     12: "kill rewards",
     13: "interest and cap",
     14: "range bonus",
-    15: "damage aura",
+    15: "ally damage",
+    16: "copy speed",
+    18: "damage per type",
   })[t.i] ?? "damage";
 function starRow(n, empty = false) {
   return (
@@ -655,6 +691,11 @@ function shopMenu(i = chosen) {
   if (changed) details.scrollTop = 0;
   details.querySelector("h3").textContent = t.name;
   details.querySelector(".shopRole").innerHTML = role(t);
+  details.querySelector(".skinToggle")?.remove();
+  if (owned && stars >= t.skinStars) {
+    details.querySelector(".shopRole").insertAdjacentHTML("afterend",
+      btn("skin", profile.skins[t.id] ? "Use original" : "Use Starlight", "skinToggle"));
+  }
   previewShopTower();
   const action = owned
     ? btn(
@@ -726,6 +767,23 @@ function starProgress(map) {
   const maximum = game.maxStars(map);
   return `<span class="starProgress" role="img" aria-label="${earned} of ${maximum} stars">${svg(Star)}${earned}/${maximum}</span>`;
 }
+function rewardAt(n) {
+  const tower = types.find(t => t.requiredStars === n);
+  if (tower) return `Shop access <b>${tower.name}</b> ${coin}${tower.price}`;
+  const skin = types.find(t => t.skinStars === n);
+  if (skin) return `Starlight skin <b>${skin.name}</b>`;
+  if (n === game.endlessStars) return "<b>Endless mode</b> on every map";
+  return `Village <b>${game.decorations[n]}</b>`;
+}
+function rewardList() {
+  const stars = game.campaignStars(profile);
+  dialog("rewards", "Star rewards",
+    '<p>Earn one star for each first clear. Choose skins in the tower shop. Decorations appear in the village automatically.</p>' +
+    '<ol class="rewardList">' + Array.from({length: starTotal}, (_, i) =>
+      `<li class="${i < stars ? "earned" : ""}"><span>${i + 1} ★</span><div>${rewardAt(i + 1)}</div>${i < stars ? svg(Check) : ""}</li>`
+    ).join("") + '</ol>' + btn("map", "Back to maps"));
+  overlay.querySelectorAll(".rewardList li")[Math.min(stars, starTotal - 1)].scrollIntoView({block:"center"});
+}
 function difficultyStars(map, chapter) {
   return game.difficulties.map((d, i) => {
     const earned = profile.medals.includes(game.medalId(map, i, chapter));
@@ -768,7 +826,7 @@ function playMenu() {
     "Forest map",
     '<div class="mapList">' +
       choices +
-      '</div><div class="trailTotals">Campaign ' + starProgress() + "</div>",
+      '</div><div class="trailTotals">Campaign ' + starProgress() + btn("rewards", "Rewards") + "</div>",
   );
   if (returning)
     overlay
@@ -787,7 +845,7 @@ function difficulty(map) {
       `<span class="chapterLabel">Chapter ${c + 1}${svg(Leaf)}</span><b>${name}</b><small>${difficultyStars(map, c)}</small>`,
       "chapterChoice", `Chapter ${c + 1}, ${name}, ${wins.length ? wins.join(", ") + " cleared" : "no clears"}`);
   }).join("");
-  const choices = game.difficulties.map((d, i) =>
+  const choices = (game.campaignStars(profile) >= game.endlessStars ? game.modes : game.difficulties).map((d, i) =>
     btn("preview:" + i, "<b>" + d.name + "</b>", "difficulty")
   ).join("");
   dialog("map", map.name,
@@ -858,11 +916,12 @@ function enemyTrait(e, map) {
 }
 function previewDifficulty(i) {
   selectedDifficulty = i;
-  const d = game.difficulties[i], map = selectedMap;
+  const d = game.modes[i], map = selectedMap, endless = d === game.endless;
   const payout = game.payouts(map, d, selectedChapter);
   const { total, enemies } = game.levelPreview(map, d, selectedChapter);
   const requirements = game.difficulties.map((_, j) =>
     game.missingClears(profile, map, selectedChapter, j));
+  requirements.push([]);
   const locked = requirements[i].length > 0;
   overlay.querySelectorAll(".chapterChoice").forEach((button, c) => {
     button.setAttribute("aria-pressed", String(c === selectedChapter));
@@ -871,14 +930,14 @@ function previewDifficulty(i) {
     const cleared = profile.medals.includes(game.medalId(map, j, selectedChapter));
     button.setAttribute("aria-pressed", String(j === i));
     const blocked = requirements[j].length > 0;
-    button.setAttribute("aria-label", game.difficulties[j].name + (cleared ? ", cleared" : blocked ? ", locked" : ""));
+    button.setAttribute("aria-label", game.modes[j].name + (cleared ? ", cleared" : blocked ? ", locked" : ""));
     button.querySelector("svg")?.remove();
     if (cleared) button.insertAdjacentHTML("beforeend", svg(Check));
     else if (blocked) button.insertAdjacentHTML("beforeend", svg(Lock));
   });
   const stats = [
-    ["Waves", Waves, d.waves],
-    ["Enemies", Bug, total],
+    ["Waves", Waves, endless ? "∞" : d.waves],
+    [endless ? "Best" : "Enemies", endless ? Crown : Bug, endless ? profile.endlessBest[game.endlessKey(map, selectedChapter)] || 0 : total, "Enemies"],
     ["Health", Heart, d.hp],
     ["Starting spores", Sprout, d.cash, "Spores"],
   ].map(([label, icon, value, key = label]) =>
@@ -897,7 +956,8 @@ function previewDifficulty(i) {
     <dl class="missionStats">${stats}</dl>
     ${locked ? `<p class="clearRequirement">${svg(Lock)}Clear ${requirements[i].join(" and ")} first.</p>` : ""}
     ${missingAirDefense ? "<p>Your loadout cannot hit flying enemies.</p>" : ""}
-    <div class="missionRewards"><strong>Full clear</strong>${rewards(payout.totalCoins, payout.diamonds)}</div>
+    ${endless ? `<p>Survive as long as you can. Earn ${payout.waveCoins} coins per wave and a diamond every five waves. No stars. Enemy health below covers waves 1–20.</p>` :
+      `<div class="missionRewards"><strong>Full clear</strong>${rewards(payout.totalCoins, payout.diamonds)}</div>`}
     <ul class="roster" aria-label="Enemies">${roster}</ul>`;
   const play = overlay.querySelector(".launchLevel");
   play.dataset.action = "start:" + i;
@@ -949,6 +1009,7 @@ function pause() {
         )
         .join("") +
       '</div><p class="muted">' +
+      (saveNote ? saveNote + " " : "") +
       (persist
         ? "Progress saves on this device."
         : "Storage unavailable. Progress lasts for this session.") +
@@ -971,7 +1032,15 @@ const towerPanel = $("#towerPanel"),
     "Blast radius": [Waves, "#7adeff"],
     "Burn / sec": [Flame, "#ff996a"],
     "Blasts per shot": [Flame, "#ffb16d"],
-    "Speed cut": [Snowflake, "#9debff"],
+    "Slows by": [Snowflake, "#9debff"],
+    "Hits per pea": [ChevronsRight, "#ffad76"],
+    "Poison lasts": [Timer, "#ffd276"],
+    "Armor loss lasts": [Timer, "#ffd276"],
+    "Mark lasts": [Timer, "#ffd276"],
+    "Copy range": [Crosshair, "#87d6ff"],
+    "Copy speed": [Gauge, "#ffe484"],
+    "Damage per type": [Sparkles, "#ff938b"],
+    "Extra damage": [Moon, "#deafff"],
     Targets: [Focus, "#a3d8ff"],
     "Elite damage": [Crown, "#ffaf87"],
     "Beetle damage": [Shield, "#ffb78f"],
@@ -979,16 +1048,16 @@ const towerPanel = $("#towerPanel"),
     "Slow lasts": [Timer, "#ffd276"],
     "Poison radius": [Cloud, "#c9ef9c"],
     "Armor removed": [Shield, "#ffb486"],
-    "Jump range": [Zap, "#94d4ff"],
-    "Loss per jump": [Zap, "#ffc88b"],
+    "Chain range": [Zap, "#94d4ff"],
+    "Last hit": [Zap, "#ffc88b"],
     "Hold time": [Leaf, "#b7ee99"],
     "Spores / wave": [Sprout, "#ffe384"],
     "Spores / kill": [Sprout, "#ffe384"],
-    "Extra spores": [Crown, "#ffe384"],
+    "Elite kill bonus": [Crown, "#ffe384"],
     Interest: [Sprout, "#ffe384"],
-    "Max per wave": [Sprout, "#ffe384"],
+    "Max interest": [Sprout, "#ffe384"],
     "Extra range": [Focus, "#91ecfa"],
-    "Ally speed": [Gauge, "#ffe484"],
+    "Attack speed": [Gauge, "#ffe484"],
     "Ally damage": [Sparkles, "#ff938b"],
     "Max hit": [Moon, "#deafff"],
     "Full power in": [Zap, "#d4bbff"],
@@ -1130,6 +1199,26 @@ const shopDescriptions = {
     "Gives nearby towers a larger damage boost. Overlapping roses don’t stack.",
     "Makes nearby towers hit harder and attack faster.",
   ],
+  mirror_orchid: [
+    "Copies the nearest attacking tower, including its upgrades. Fires from the orchid at a share of its speed.",
+    "Copies the nearest attacking tower more often. A copy speed of 100% matches its firing rate.",
+    "Copies attacks from farther away and gives the copied attack extra range.",
+  ],
+  spore_cannon: [
+    "Lobs a giant spore at groups on the ground. Keep it back from the trail.",
+    "Each spore explodes across a wider area, hitting every ground enemy inside.",
+    "Fires more often to catch groups that arrive close together.",
+  ],
+  elder_oak: [
+    "Each different attacking tower in range adds damage to all nearby attacks. Repeats count once.",
+    "Each different attacking tower adds a larger damage bonus. Only the strongest oak counts.",
+    "Reaches more towers and speeds up their attacks. Different attackers still add damage.",
+  ],
+  eclipse_bloom: [
+    "Marks enemies for four seconds. Hits from other towers deal extra damage to them.",
+    "Other towers hit marked enemies even harder. Only the strongest mark applies.",
+    "Marks several enemies at once so other towers can deal extra damage to the group.",
+  ],
 };
 const specialties = [
   "Rapid pea shots",
@@ -1145,15 +1234,25 @@ const specialties = [
   "Heals the Heartshroom after each full wave",
   "Charges on repeated hits",
   "Nearby kills pay once",
-  "Uses the lower balance at wave start or end",
+  "Pays interest on saved spores",
   "Extends nearby towers’ reach",
   "Boosts nearby towers’ damage",
+  "Copies the nearest attacker",
+  "Long-range ground blasts",
+  "More damage for varied attackers",
+  "Marks enemies for extra damage",
 ];
 let selectedPath;
 function dismissTower() {
   inspect = null;
   selectedPath = null;
   towerPanel.replaceChildren();
+}
+// A disabled button drops focus. Keep the unaffordable upgrade focusable.
+function lockUpgrade(locked) {
+  const button = towerPanel.querySelector(".grow");
+  if (button.getAttribute("aria-disabled") !== String(!!locked))
+    button.setAttribute("aria-disabled", !!locked);
 }
 function towerMenu(unit, previewPath) {
   inspect !== unit &&
@@ -1164,7 +1263,7 @@ function towerMenu(unit, previewPath) {
   inspect = unit;
   placing = null;
   goal = null;
-  fire = false;
+  firing = null;
   const type = unit.type,
     next = unit.level < game.maxLevel,
     fork = unit.level === 3,
@@ -1221,19 +1320,19 @@ function towerMenu(unit, previewPath) {
         "</div><p>" +
         description +
         "</p>") +
+    ([16,18].includes(type.i) ? '<p class="teamEffect"></p>' : "") +
     statRows(unit, next && (!fork || branch) ? { path: selectedPath } : false) +
     (next
       ? btn(
           "upgrade",
           (fork ? (branch ? "Lock in" : "Choose path") : "Upgrade") + price,
           "grow",
-          "",
-          r.cash < cost || (fork && !branch),
         )
-      : btn("upgrade", svg(Check) + "Fully grown", "grow maxed", "", true)) +
+      : btn("upgrade", svg(Check) + "Fully grown", "grow maxed")) +
     '<div class="missing"></div><div class="manage">' +
     btn("sell", "Sell " + svg(Sprout) + Math.floor(unit.spent * 0.7), "sell") +
     "</div>";
+  lockUpgrade(!next || r.cash < cost || (fork && !branch));
   for (const option of towerPanel.querySelectorAll(".branch"))
     option.setAttribute("aria-pressed", option.classList.contains("chosen"));
   towerPanel.scrollTop = 0;
@@ -1291,14 +1390,14 @@ function end(newStar) {
   const stars = game.campaignStars(profile);
   const openedMap = newStar && !game.openMapsForTesting &&
     game.maps.find(map => map.requiredStars === stars);
-  const newTower = newStar && types.find(t =>
-    t.requiredStars === stars && !profile.owned.includes(t.i));
   sound(won ? 850 : 165, 0.34);
   dialog(
     "result",
     won ? r.map.name + " saved!" : "The Heartshroom fell",
     `<p class="statLine"><span>${r.map.name} <b>${progress.percent}%</b></span>
-      <span>${r.map.chapters[r.chapter]}</span><span>${r.d.name}</span><span>Wave <b>${r.wave}/${r.d.waves}</b></span></p>` +
+      <span>${r.map.chapters[r.chapter]}</span><span>${r.d.name}</span><span>${r.d === game.endless ?
+        `Cleared <b>${r.cleared}</b> Best <b>${profile.endlessBest[game.endlessKey(r.map,r.chapter)]}</b>` :
+        `Wave <b>${r.wave}/${r.d.waves}</b>`}</span></p>` +
       (won
         ? '<p class="statLine campaignGold">' +
           (newStar ? "<b>★ +1</b>" : "Star already earned") +
@@ -1311,7 +1410,7 @@ function end(newStar) {
           "</p>"
         : "") +
       (openedMap ? `<p>New map <b>${openedMap.name}</b></p>` : "") +
-      (newTower ? `<p>New in shop <b>${newTower.name}</b> ${coin}${newTower.price}</p>` : "") +
+      (newStar ? `<p>${rewardAt(stars)}</p>` : "") +
       '<h3 class="row">' +
       rewards(r.earned, r.diamonds) +
       ' earned</h3><div class="actions">' +
@@ -1364,7 +1463,7 @@ function wavePanel() {
     '<section id="waves" aria-label="Waves"><div class="waveStatus"><div class="waveInfo"><strong>Wave ' +
     number +
     "<small> / " +
-    r.d.waves +
+    (r.d === game.endless ? "∞" : r.d.waves) +
     '</small></strong><span id="progress"></span></div><div class="lineup">' +
     (upcoming ? "<small>Next</small>" : "") +
     forecast(upcoming ? number + 1 : number) +
@@ -1383,8 +1482,13 @@ function updateWave() {
         ? Math.floor((100 * (wave.total - wave.remaining)) / wave.total)
         : 100
       : 0,
+    // The newest wave can finish first. Name the one still on the field.
     text =
-      (r.waves.length > 1 ? r.waves.length + " waves  " : "") + percent + "%";
+      wave && wave.number !== r.wave
+        ? "Wave " + r.waves.map((w) => w.number).join(", ") + " remains"
+        : (r.waves.length > 1 ? r.waves.length + " waves  " : "") +
+          percent +
+          "%";
   if (panel.textContent !== text) {
     panel.textContent = text;
     const track = $("#waves .waveTrack");
@@ -1422,6 +1526,9 @@ function updateSporeBalance() {
   }
 }
 function renderHUD() {
+  keepFocus(drawHUD);
+}
+function drawHUD() {
   hideTip();
   const common = btn(
       "pause",
@@ -1541,7 +1648,7 @@ function renderHUD() {
     : "";
 }
 function release() {
-  fire = false;
+  firing = null;
   placing = null;
   dismissTower();
   renderHUD();
@@ -1573,6 +1680,9 @@ function interact() {
 function action(value) {
   const [id, n] = value.split(":"),
     i = +n;
+  // Only the result buttons work once a run has ended.
+  if (r?.done && ["close", "pause", "slot", "speed", "wave"].includes(id))
+    return;
   if (id === "dismiss") return dismissTower();
   if (id === "interact") return interact();
   if (id === "close") {
@@ -1619,6 +1729,7 @@ function action(value) {
   if (id === "map" && !r) return playMenu();
   if (id === "level" && !r && game.unlocked(profile, game.maps[i]))
     return difficulty(game.maps[i]);
+  if (mode === "maps" && id === "rewards") return rewardList();
   if (mode === "map" && id === "preview") return previewDifficulty(i);
   if (mode === "map" && id === "pickTower") return openTowerPicker();
   if (mode === "map" && id === "closePicker") return overlay.querySelector(".towerPicker").close();
@@ -1634,6 +1745,17 @@ function action(value) {
   if (mode === "map" && id === "chapter") {
     selectedChapter = i;
     return previewDifficulty(selectedDifficulty);
+  }
+  if (mode === "shop" && id === "skin") {
+    const t = types[chosen];
+    if (!profile.owned.includes(chosen) || game.campaignStars(profile) < t.skinStars) return;
+    profile.skins[t.id] = !profile.skins[t.id];
+    view.setSkin(t, profile.skins[t.id]);
+    save();
+    overlay.querySelector(".card.selected img").src = view.portraits[view.form(t, 6, "A")];
+    shopMenu();
+    overlay.querySelector(".skinToggle").focus({preventScroll:true});
+    return;
   }
   if (id === "choose") {
     shopMenu(i);
@@ -1667,15 +1789,18 @@ function action(value) {
     notify("Unlocked " + types[chosen].name);
   }
   if (id === "start" && mode === "map" && !r && game.unlocked(profile, selectedMap)) {
-    if (i !== selectedDifficulty || game.missingClears(profile, selectedMap, selectedChapter, i).length)
+    const d = game.modes[i];
+    if (!d || i !== selectedDifficulty || (d === game.endless
+      ? game.campaignStars(profile) < game.endlessStars
+      : game.missingClears(profile, selectedMap, selectedChapter, i).length))
       return;
     if (
       !profile.deck.some(
-        (k) => types[k].dmg && types[k].cost <= game.difficulties[i].cash,
+        (k) => types[k].dmg && types[k].cost <= d.cash,
       )
     )
       return notify("Equip an affordable attacking tower first");
-    start(game.difficulties[i]);
+    start(d);
   }
   if (id === "retry") start(r.d);
   if (id === "lobby") start();
@@ -1757,14 +1882,20 @@ document.addEventListener("click", (e) => {
   if (button) {
     hideTip();
     if (e.detail) button.blur();
+    // Jump acts on press and has no click action.
+    if (!button.dataset.action || button.getAttribute("aria-disabled") === "true")
+      return;
     sound();
-    action(button.dataset.action);
+    keepFocus(() => action(button.dataset.action));
   } else if (e.target === overlay && mode !== "result") {
     inspect = null;
     close();
   }
 });
 window.addEventListener("keydown", (e) => {
+  // Holding Enter must not buy every upgrade in a row.
+  if (e.repeat && e.key === "Enter" && e.target.closest?.("button"))
+    e.preventDefault();
   if (e.repeat || !p) return;
   const k = e.key.toLowerCase();
   if (e.target.closest?.("button") && (k === "enter" || k === " ")) return;
@@ -1842,28 +1973,32 @@ canvas.onwheel = (e) => {
 };
 canvas.onpointerdown = (e) => {
   if (mode || !p) return;
-  locate(e);
+  if (firing === null) locate(e);
   if (e.button === 2) {
     goal = null;
     if (placing) return release();
-    drag = pointer;
+    drag = { ...pointer, id: e.pointerId };
     return;
   }
   if (e.pointerType === "touch") {
-    const press = (touching = { ...pointer, id: e.pointerId });
+    const press = (touching = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+    });
     // Swipe to orbit. Holding still starts a cast, then dragging aims it.
     if (r?.active && !placing)
       setTimeout(() => {
         if (touching === press && !mode && r?.active) {
           touching = null;
-          fire = true;
+          firing ??= press.id;
         }
       }, 180);
     return;
   }
-  tapWorld();
+  tapWorld(e.pointerId);
 };
-function tapWorld() {
+function tapWorld(id) {
   const a = view.ground(pointer.x, pointer.y);
   if (placing) {
     if (game.dist(a, p) < 1.1) return notify("Leave room for your guardian");
@@ -1891,7 +2026,7 @@ function tapWorld() {
     if (t) return towerMenu(t);
     if (inspect) dismissTower();
     if (r.active) {
-      fire = true;
+      firing ??= id;
       return;
     }
   } else {
@@ -1933,6 +2068,9 @@ window.addEventListener("pointermove", (e) => {
         "px)";
     return;
   }
+  // Another finger, such as the one on Jump, must not move the aim.
+  const owner = firing ?? drag?.id ?? touching?.id;
+  if (owner != null && owner !== e.pointerId) return;
   locate(e);
   if (
     touching?.id === e.pointerId &&
@@ -1947,7 +2085,7 @@ window.addEventListener("pointermove", (e) => {
       -1.68,
       Math.min(1.27, pitch + (pointer.y - drag.y) * 0.005),
     );
-    drag = pointer;
+    drag = { ...pointer, id: e.pointerId };
   }
 });
 function up(e) {
@@ -1955,18 +2093,19 @@ function up(e) {
   if (touching?.id === e.pointerId) {
     touching = null;
     if (e.type === "pointerup" && !mode) {
+      const aim = pointer;
       locate(e);
-      tapWorld();
+      tapWorld(e.pointerId);
+      if (firing !== null && firing !== e.pointerId) pointer = aim;
     }
   }
   if (stick?.id === e.pointerId) {
     stick = null;
     joy = { x: 0, z: 0 };
     if ($(".joy b")) $(".joy b").style.transform = "";
-  } else {
-    drag = null;
-    fire = false;
   }
+  if (drag?.id === e.pointerId) drag = null;
+  if (firing === e.pointerId) firing = null;
 }
 window.addEventListener("pointerup", up);
 window.addEventListener("pointercancel", up);
@@ -2151,10 +2290,17 @@ function markers() {
     el.style.left = v.x + "px";
     el.style.top = v.y - (i ? 43 : 32) + "px";
   }
+  if (inspect && [16,18].includes(inspect.type.i)) {
+    const line = towerPanel.querySelector(".teamEffect");
+    const source = inspect.type.i === 16 && game.mirrorSource(r, inspect);
+    const text = inspect.type.i === 16
+      ? source ? "Copying " + source.type.name : "Plant an attacker nearby"
+      : "Nearby damage +" + number(100 * game.oakBonus(r, inspect)) + "%";
+    if (line.textContent !== text) line.textContent = text;
+  }
   if (inspect && inspect.level < game.maxLevel) {
-    const button = towerPanel.querySelector(".grow");
     const missing = Math.max(0, game.upgradeCost(inspect) - r.cash);
-    button.disabled = !!missing || (inspect.level === 3 && !selectedPath);
+    lockUpgrade(missing || (inspect.level === 3 && !selectedPath));
     const note = towerPanel.querySelector(".missing");
     if (note && note.dataset.amount !== String(missing)) {
       note.dataset.amount = missing;
@@ -2172,7 +2318,7 @@ function markers() {
           b.small ? 0.81 : [1.22, 1.53, 3.8, 1.52][b.k] + b.lift,
         );
         return v.visible
-          ? '<div class="hp" style="left:' +
+          ? '<div class="hp' + (b.markTime > 0 ? ' marked' : '') + '" style="left:' +
               v.x +
               "px;top:" +
               v.y +
@@ -2256,7 +2402,8 @@ function frame(now) {
       const before = r.earned,
         cleared = r.cleared,
         gemsBefore = r.diamonds;
-      const aim = fire ? castTarget(a) : a;
+      const fire = firing !== null,
+        aim = fire ? castTarget(a) : a;
       let remain = dt * fast;
       while (remain > 0) {
         const tick = Math.min(1 / 60, remain);
@@ -2264,7 +2411,7 @@ function frame(now) {
         remain -= tick;
       }
       if (r.done || r.cleared > cleared) {
-        if (r.done) fire = false;
+        if (r.done) firing = null;
         renew();
         if (r.earned > before) {
           profile.daily.waves += r.cleared - cleared;
@@ -2304,9 +2451,11 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 view
-  .load(types)
+  .load(types, profile)
   .then(() => {
     start();
+    if (saveNote || opened.status === "old") save();
+    if (saveNote) notify(saveNote);
     requestAnimationFrame(frame);
   })
   .catch((e) => {

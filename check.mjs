@@ -170,10 +170,10 @@ try {
   assert.equal(await page.locator(".shopSpread").count(), 0);
   await page.keyboard.press("e");
   await snap("shop");
-  assert.equal(await page.locator(".card.starLocked").count(), 13);
+  assert.equal(await page.locator(".card.starLocked").count(), 17);
   assert.equal(
     await page.locator('[data-action="choose:11"] .starGate b').innerText(),
-    "30",
+    "18",
   );
   assert.equal(await page.locator(".addStar").textContent(), "Rank up 3");
   assert.equal(
@@ -504,7 +504,7 @@ try {
   await click("shop");
   await click("choose:11");
   assert.ok(await page.locator('[data-action="buy"]').isDisabled());
-  assert.equal(await page.locator(".card.starLocked").count(), 12);
+  assert.equal(await page.locator(".card.starLocked").count(), 16);
   await snap("locked-tower");
   await click("choose:3");
   assert.equal(await page.locator(".card.selected .starGate").count(), 0);

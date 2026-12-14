@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
-    viewport: { width: 1650, height: 2722 },
+    viewport: { width: 1650, height: 3374 },
   });
   await page.addInitScript(() => {
     window.samples = [];
@@ -69,10 +69,12 @@ try {
   );
   assert.equal(count, names.length * 9);
   await page.screenshot({ path: "TowerPaths.png" });
-  await page.screenshot({
-    path: "Harvest.png",
-    clip: { x: 0, y: 2035, width: 1650, height: 662 },
-  });
+  for (const [first, path] of [[12, "Harvest.png"], [16, "Canopy.png"]]) {
+    const row = await page.locator("#growthSheet article").nth(first).boundingBox();
+    await page.screenshot({
+      path, clip: { x: 0, y: row.y, width: 1650, height: row.height * 4 },
+    });
+  }
   // One row per plant, alternating the two base colors to show both paths.
   await page.evaluate(() => {
     const sheet = document.querySelector("#growthSheet");
@@ -105,7 +107,7 @@ try {
   });
   await page.screenshot({
     path: "TowerGrowth.png",
-    clip: { x: 0, y: 0, width: 1130, height: 2224 },
+    clip: { x: 0, y: 0, width: 1130, height: 2756 },
   });
 } finally {
   await browser.close();

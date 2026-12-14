@@ -12,7 +12,7 @@ import { buttons, stock, circles, portalStone, sites, inFront } from "./hub.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { dist, effectiveRange } from "./game.js";
+import { dist, effectiveRange, campaignStars } from "./game.js";
 
 const files = import.meta.glob(
   [
@@ -117,7 +117,35 @@ function attachWings(model) {
     model.add(wing);
   }
 }
-export async function load(types) {
+// Keep path colors on the soil, and the original face and highlights.
+const originals = new WeakMap();
+function starlight(mesh, on) {
+  const {color, position} = mesh.geometry.attributes;
+  if (!originals.has(color)) originals.set(color, color.array.slice());
+  color.array.set(originals.get(color));
+  if (on) for (let i = 0; i < color.count; i++) {
+    if (position.getY(i) < 0.44) continue;
+    const r = color.getX(i), g = color.getY(i), b = color.getZ(i);
+    const v = Math.max(r,g,b);
+    if (v < 0.055 || Math.min(r,g,b) > 0.52) continue;
+    if (r > g && r > b) color.setXYZ(i, v * .55, v * .22, v * 1.25);
+    else if (g > b) color.setXYZ(i, v * .08, v * .78, v * 1.2);
+    else color.setXYZ(i, v, v * .65, v * .13);
+  }
+  color.needsUpdate = true;
+}
+let drawPortrait;
+export function setSkin(t, on) {
+  renderer.setSize(196,196,false);
+  for (let level = 1; level <= 6; level++)
+    for (const path of level < 4 ? [""] : ["A","B"]) {
+      const name = form(t, level, path);
+      starlight(templates[name], on);
+      drawPortrait({name,level});
+    }
+  resize();
+}
+export async function load(types, user) {
   await Promise.all(
     Object.entries(files).map(async ([path, url]) => {
       const { scene, animations } = await loader.loadAsync(url);
@@ -182,11 +210,7 @@ export async function load(types) {
   light.position.set(-4, 7, 5);
   studio.add(light, new T.HemisphereLight(0xffffff, 0xffdbbd, 1.95));
   renderer.setSize(196, 196, false);
-  for (const t of [
-    ...types.map((t) => ({ name: form(t, 1), level: 1 })),
-    ...grown,
-    ...stock.hats.map(([name]) => ({ name })),
-  ]) {
+  drawPortrait = (t) => {
     const o = templates[t.name].clone();
     // Fit tall crowns and wide wings using the actual portrait projection.
     if (t.level) {
@@ -212,6 +236,16 @@ export async function load(types) {
     renderer.render(studio, portrait);
     portraits[t.name] = renderer.domElement.toDataURL();
     studio.remove(o);
+  };
+  const stars = campaignStars(user);
+  for (const t of [
+    ...types.map((t) => ({ name: form(t, 1), level: 1 })),
+    ...grown,
+    ...stock.hats.map(([name]) => ({ name })),
+  ]) {
+    const type = t.level && types.find(a => t.name.startsWith(a.name + " L"));
+    if (type && user.skins[type.id] && stars >= type.skinStars) starlight(templates[t.name], true);
+    drawPortrait(t);
   }
   // Face the Blender heads straight on. Clip away the abdomen and rear legs.
   renderer.setSize(256, 256, false);
@@ -927,6 +961,19 @@ export function setup(battle, user, map) {
   }
   if (!battle) {
     village(place, rand);
+    const stars = campaignStars(user);
+    for (const side of [-1,1]) {
+      if (stars >= 33) for (let j = 0; j < 8; j++)
+        place("Flower" + j % 3, side * (4.4 + .25 * Math.sin(j)), 3 + j * .62, 1.18, j);
+      if (stars >= 36) place("SunBanner", side * 6.6, -6.8, 1.32, -side * .28);
+      if (stars >= 39) place("Lamppost", side * 4.7, -7, 1.3, side * 1.57);
+      if (stars >= 42) for (let j = 0; j < 3; j++)
+        place("Wind Lily", side * (6 + j * 1.3), 10 + Math.sin(j), .56, -side * .4);
+      if (stars >= 43) place("Mirror Orchid", side * 3.9, -5.3, .85, -side * .4);
+      if (stars >= 44) for (let j = 1; j <= 4; j++)
+        place("Sun Star", side * j * .84, -10.6, 1.15, 0, 7.3 - .15*j*j);
+    }
+    if (stars >= 45) place("Champion Crown", 0, -10.6, 1.1, 0, 7);
     actors.add(...villageCircles, ...stallSigns, stepLight);
     for (const [x, z] of [
       [-5.8, 5],
@@ -1104,6 +1151,7 @@ export function project(p, h) {
 const colors = [
   0xc9ff31, 0xff6623, 0x68faff, 0x51d557, 0xffbd00, 0xd951ff, 0xffb378,
   0x95edff, 0x33ffff, 0xffdd38, 0xff9239, 0xc1acff, 0xfffc8e,
+  0, 0, 0, 0, 0xff7822, 0, 0xd890ff,
 ];
 const pulses = colors.map(
   (color) =>
@@ -1131,6 +1179,7 @@ const missiles = [
   null,
   "Moon Shard",
   "Sun Star",
+  null, null, null, null, "Spore Comet", null, "Eclipse Seed",
 ];
 const flightMeshes = new Map();
 const struck = material.clone(),
@@ -1195,7 +1244,7 @@ function drawShots(r, dt) {
       len = Math.hypot(dx, dz) || 1;
     const sway =
       lane * (1 - t) * 0.78 + (i === 4 ? 0.42 * Math.sin(t * 7) * arc : 0);
-    const lift = i === 1 ? 2.7 : i === 4 ? 1.08 : i === 3 ? 0.06 : 0.38;
+    const lift = i === 17 ? 4.2 : i === 1 ? 2.7 : i === 4 ? 1.08 : i === 3 ? 0.06 : 0.38;
     o.position.set(
       x + t * dx + (sway * dz) / len,
       y + (height(to) - y) * t + lift * arc,

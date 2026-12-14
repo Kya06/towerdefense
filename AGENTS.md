@@ -17,3 +17,12 @@ These are project preferences. Visual style alone cannot establish who made an i
 - [Innovatemap on recurring AI interface patterns](https://innovatemap.com/resource/signs-of-ai-generated-ui)
 - [Nielsen Norman Group on scale, hierarchy and contrast](https://www.nngroup.com/articles/principles-visual-design/)
 - [Game Accessibility Guidelines on readable HUDs over changing scenery](https://gameaccessibilityguidelines.com/provide-high-contrast-between-text-ui-and-background/)
+
+# Commits and pushes
+
+The owner does not handle git. Agents do, without asking.
+
+- When a piece of work is finished and `npm test` passes, commit it and push to `main`.
+- Before committing, check whether another thread is still editing. Do not commit its half-finished work.
+- Keep the repository's configured no-reply email. Never commit secrets, and never force-push or rewrite pushed commits.
+- Ask before changing who can see the repository or publishing it anywhere new.

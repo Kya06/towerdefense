@@ -73,14 +73,14 @@ try {
     }
     if (localStorage["sporebound-v1"] !== save)
       throw Error("preview changed save");
-    if (descriptions.size !== 48) throw Error("Expected base and both path descriptions for every tower");
+    if (descriptions.size !== 60) throw Error("Expected base and both path descriptions for every tower");
     return models.size;
   }, previews);
-  assert.equal(count, 144);
+  assert.equal(count, 180);
   console.log(count, "previews match combat stats and costs");
   const medals = game.difficulties.slice(0, 2).flatMap((_, d) =>
     game.maps.flatMap(map => map.chapters.map((_, c) => game.medalId(map, d, c))));
-  for (const coins of [2399, 2400]) {
+  for (const coins of [5499, 5500]) {
     await p.evaluate(profile => {
       localStorage["sporebound-v1"] = JSON.stringify(profile);
     }, { medals, coins });
@@ -88,17 +88,17 @@ try {
     await p.locator(".inventory").click();
     assert.equal(await p.locator(".card.starLocked").count(), 0);
     const last = p.locator(".grid .card").last();
-    assert.equal(await last.getAttribute("data-action"), "choose:11");
+    assert.equal(await last.getAttribute("data-action"), "choose:19");
     await last.click();
     const buy = p.locator('[data-action="buy"]');
-    assert.equal(await buy.getAttribute("aria-label"), "Buy for 2400 coins");
-    assert.equal(await buy.isEnabled(), coins === 2400);
+    assert.equal(await buy.getAttribute("aria-label"), "Buy for 5500 coins");
+    assert.equal(await buy.isEnabled(), coins === 5500);
     assert.ok(await buy.evaluate(el => el.scrollWidth <= el.clientWidth));
-    if (coins === 2400) {
+    if (coins === 5500) {
       await buy.click();
       const saved = await p.evaluate(() => JSON.parse(localStorage["sporebound-v1"]));
       assert.equal(saved.coins, 0);
-      assert.ok(saved.owned.includes(11));
+      assert.ok(saved.owned.includes(19));
     }
   }
 } finally {

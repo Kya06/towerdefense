@@ -44,7 +44,7 @@ function clear(m, d, chapter) {
 
 for (let c = 0; c < 3; c++) for (let m = 0; m < 5; m++) clear(m, 0, c);
 for (let m = 0; m < 4; m++) for (let c = 0; c < 3; c++) clear(m, 1, c);
-// Earn the last three stars for Moonshroom before Picnic Medium.
+// Keep the original route through Sunny Meadows before Picnic Medium.
 for (let c = 0; c < 3; c++) clear(0, 2, c);
 for (let c = 0; c < 3; c++) clear(4, 1, c);
 for (let m = 1; m < 5; m++) for (let c = 0; c < 3; c++) clear(m, 2, c);

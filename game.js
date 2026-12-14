@@ -142,6 +142,54 @@ export function readProfile(saved) {
   delete p.ranks;
   return p;
 }
+// Open the save without ever writing over one that cannot be read. The last
+// save that loaded stays in "-previous" and a damaged one moves to "-damaged-".
+export function openSave(getStorage, key, now = Date.now()) {
+  const parse = (raw) => {
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object" || Array.isArray(saved))
+      throw Error("Not a save");
+    for (const list of ["owned", "deck", "medals"])
+      if (saved[list] != null && !Array.isArray(saved[list]))
+        throw Error("Bad " + list);
+    for (const name of Object.keys(saved))
+      if (saved[name] === null) delete saved[name];
+    return { profile: readProfile(saved), old: "amber" in saved || "ranks" in saved };
+  };
+  let storage, raw;
+  try {
+    storage = getStorage();
+    raw = storage.getItem(key);
+  } catch {
+    return { profile: fresh(), writable: false, status: "unavailable" };
+  }
+  if (raw === null) return { profile: fresh(), writable: true, status: "new" };
+  try {
+    const { profile, old } = parse(raw);
+    try {
+      storage.setItem(key + "-previous", raw);
+    } catch {
+      // A full disk only costs the spare copy.
+    }
+    return { profile, writable: true, status: old ? "old" : "ok" };
+  } catch {
+    let writable = true,
+      status = "reset",
+      profile = fresh();
+    try {
+      storage.setItem(key + "-damaged-" + now, raw);
+    } catch {
+      writable = false;
+    }
+    try {
+      profile = parse(storage.getItem(key + "-previous")).profile;
+      status = "restored";
+    } catch {
+      // Nothing to fall back on.
+    }
+    return { profile, writable, status };
+  }
+}
 export const starCosts = [3, 6, 10];
 export function addStar(p, t) {
   const starCount = p.stars[t.id] ?? 0,
@@ -746,37 +794,42 @@ export function towerStats(t) {
     if (value > 0) rows.push([label, value, suffix]);
   }
   add("Damage", x.damage);
-  add("Range", x.range);
+  add(t.type.i === 16 ? "Copy range" : "Range", x.range);
   add("Min range", x.minRange);
   add("Fires every", x.delay, "s");
-  add("Peas per shot", x.shots);
-  add("Hits per thorn", x.pierce);
+  if (x.shots > 1) add("Peas per shot", x.shots);
+  if (x.pierce > 1) add(t.type.i === 0 ? "Hits per pea" : "Hits per thorn", x.pierce);
   add("Blast radius", x.splash);
   add("Burn / sec", x.burn);
-  add("Blasts per shot", x.clusters);
-  add("Speed cut", x.chill * 100, "%");
-  add("Targets", x.targets);
+  if (x.clusters > 1) add("Blasts per shot", x.clusters);
+  add("Slows by", x.chill * 100, "%");
+  if (x.targets > 1) add("Targets", x.targets);
   if (x.elite > 1)
     add(t.type.i === 6 ? "Beetle damage" : "Elite damage", x.elite, "×");
   add("Poison / sec", x.venom);
-  add("Slow lasts", x.duration, "s");
+  if (x.chill) add("Slow lasts", x.duration, "s");
+  if (x.venom) add("Poison lasts", x.duration, "s");
+  if (x.shred) add("Armor loss lasts", x.duration, "s");
+  if (x.mark) add("Mark lasts", x.duration, "s");
   add("Poison radius", x.cloud);
   add("Armor removed", 100 * x.shred, "%");
-  add("Jump range", x.jump);
-  if (x.targets && t.type.i === 7)
-    rows.push(["Loss per jump", Math.max(0, x.falloff) * 100, "%"]);
+  add("Chain range", x.jump);
+  if (t.type.i === 7) add("Last hit", x.damage * Math.max(0.25, 1 - (x.targets - 1) * x.falloff));
   add("Hold time", x.root, "s");
   add("Spores / wave", x.income);
   add("Spores / kill", x.bounty);
-  add("Extra spores", x.extra);
+  add("Elite kill bonus", x.extra);
   add("Interest", 100 * x.interest, "%");
-  add("Max per wave", x.cap);
+  add("Max interest", x.cap);
   add("Extra range", x.extension);
-  add("Ally speed", 100 * x.haste, "%");
+  add("Attack speed", 100 * x.haste, "%");
   if (t.type.i === 10) add("Heal / wave", healing(t));
   add("Ally damage", x.boost * 100, "%");
-  add("Max hit", x.peak, "×");
-  add("Full power in", x.ramp * 0.6, "s");
+  add("Max hit", x.peak * x.damage);
+  add("Full power in", x.ramp * 3 * x.delay, "s");
+  add("Copy speed", x.copyRate * 100, "%");
+  add("Damage per type", x.perType * 100, "%");
+  add("Extra damage", x.mark * 100, "%");
   return rows;
 }
 export function wave(n, d = difficulties[0], map = maps[0], chapter = 0) {
@@ -823,10 +876,11 @@ export function earlyBonus(r) {
     r.done ||
     r.wave >= r.d.waves ||
     !w ||
-    w.number !== r.wave ||
-    w.remaining * 2 > w.total
+    (w.number === r.wave && w.remaining * 2 > w.total)
   )
     return 0;
+  // The newest wave is gone and only stragglers from older ones remain.
+  if (w.number !== r.wave) return 1;
   return Math.max(
     1,
     Math.ceil(
@@ -899,6 +953,8 @@ function spiderling(parent) {
     k: 3,
   };
 }
+// Beetles and bosses. Elite damage, targeting and bounties all use this.
+const elite = (b) => b.k === 1 || b.k === 2;
 const leakDamage = (b) => (b.small ? 3 : [5, 10, 100, 12][b.k]);
 const sporeReward = (b) => (b.small ? 1 : [4, 8, 50, 9][b.k]);
 
@@ -989,13 +1045,11 @@ function move(b, dt) {
   b.s +=
     dt *
     b.speed *
-    (b.root > 0
-      ? b.k === 2
-        ? 0.75
-        : 0
-      : b.slow > 0
-        ? 1 - b.chill / (b.k === 2 ? 1.6 : 1)
-        : 1);
+    // Bosses push through roots, so a stronger chill still has to count.
+    Math.min(
+      b.root > 0 ? (b.k === 2 ? 0.75 : 0) : 1,
+      b.slow > 0 ? 1 - b.chill / (b.k === 2 ? 1.6 : 1) : 1,
+    );
   if (b.flying) {
     const cruising = b.k === 2 ? 2.45 : 1.85;
     b.lift = cruising + (9.5 - cruising) * Math.max(0, 1 - b.s / 14) ** 2;
@@ -1108,7 +1162,7 @@ function bounty(r, b) {
   for (const t of r.towers)
     if (t.type.i === 12 && dist(t, b) <= reach(t)) {
       const x = profile(t);
-      best = Math.max(best, x.bounty + (b.k ? x.extra : 0));
+      best = Math.max(best, x.bounty + (elite(b) ? x.extra : 0));
     }
   return best;
 }
@@ -1162,7 +1216,11 @@ function attack(r, t, dt, fx) {
   );
   if (!targets.length) return;
   if (has(t, 4, "B"))
-    targets.sort((a, b) => Number(b.k === 2) - Number(a.k === 2) || b.k - a.k);
+    targets.sort(
+      (a, b) =>
+        Number(b.k === 2) - Number(a.k === 2) ||
+        Number(elite(b)) - Number(elite(a)),
+    );
   if (has(t, 6, "B"))
     targets.sort(
       (a, b) => Number(b.k === 1 || b.crown) - Number(a.k === 1 || a.crown),
@@ -1266,7 +1324,7 @@ function attack(r, t, dt, fx) {
     }
   if (i === 3) for (const a of line(b, x.width, x.pierce)) shoot(a);
   if (i === 4)
-    for (const a of targets.slice(0, x.targets)) shoot(a, a.k ? x.elite : 1);
+    for (const a of targets.slice(0, x.targets)) shoot(a, elite(a) ? x.elite : 1);
   if (i === 5) {
     shoot(b, 1, t, () => {
       for (const a of r.bugs)

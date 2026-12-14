@@ -8,25 +8,42 @@ The [Bloons TD 6 medal system](https://bloons.fandom.com/wiki/Medals) inspired t
 
 Campaign stars unlock both maps and shop tiers. Buying a tower only spends coins.
 
-| Stars | Map access | Towers available to buy |
-| ---: | --- | --- |
-| 0 | Sunny Meadows | Pea Sprout, Boomshroom and Frost Fern are free |
-| 1 | Pebble Creek | Thorn Cactus 150 |
-| 2 | Honeycomb Hills | Bell Hive 320 |
-| 3 | Spiderwood | Flintcap 350 |
-| 4 | The Forgotten Picnic | Berry Basket 400 |
-| 6 | | Wind Lily 475 |
-| 8 | | Toxic Bloom 550 |
-| 10 | | Dew Bell 650 |
-| 12 | | Stormcap 800 |
-| 15 | | Sun Cup 950 |
-| 18 | | Acorn Vault 1,100 |
-| 22 | | Ember Rose 1,400 |
-| 26 | | Drumroot 1,750 |
-| 30 | | Moonshroom 2,400 |
-| 45 | Campaign complete | All options remain available |
+| Stars | Tower | Coins | Starlight skin at |
+| ---: | --- | ---: | ---: |
+| 0 | Pea Sprout | 0 | 5 |
+| 0 | Boomshroom | 0 | 8 |
+| 0 | Frost Fern | 0 | 11 |
+| 1 | Thorn Cactus | 150 | 14 |
+| 2 | Bell Hive | 320 | 17 |
+| 3 | Flintcap | 350 | 19 |
+| 4 | Berry Basket | 400 | 21 |
+| 6 | Wind Lily | 475 | 23 |
+| 7 | Toxic Bloom | 550 | 26 |
+| 9 | Dew Bell | 650 | 27 |
+| 10 | Stormcap | 800 | 28 |
+| 12 | Sun Cup | 950 | 29 |
+| 13 | Acorn Vault | 1,100 | 31 |
+| 15 | Ember Rose | 1,400 | 32 |
+| 16 | Drumroot | 1,750 | 34 |
+| 18 | Moonshroom | 2,400 | 35 |
+| 20 | Mirror Orchid | 3,000 | 37 |
+| 22 | Spore Cannon | 3,800 | 38 |
+| 24 | Elder Oak | 4,600 | 40 |
+| 25 | Eclipse Bloom | 5,500 | 41 |
 
-Clearing all 45 stages once pays 39,600 coins and 270 diamonds. Buying all thirteen costs 11,295 coins. The last tower opens with 15 stages left, so players who clear Easy and Medium first can use it for the whole Hard campaign. Earlier purchases stay owned and equipped even below the new thresholds.
+The five maps open at 0, 1, 2, 3 and 4 stars. Each star also opens a shop option, a Starlight skin, a village decoration or Endless mode. The last tower opens at 25 stars, leaving 20 first clears. Buying all 17 costs 28,195 of the 39,600 coins available from 45 first clears. Those clears also pay 270 diamonds. Existing purchases stay usable.
+
+Select Rewards on the forest map for the full list. Starlight skins are free to switch on owned towers in the shop. They change the plant colors and keep the gold or teal upgrade base. Village decorations appear automatically.
+
+- 33 stars unlock Plaza flowers
+- 36 stars unlock Sun banners
+- 39 stars unlock Portal lanterns
+- 42 stars unlock Moon lilies
+- 43 stars unlock Orchid garden
+- 44 stars unlock Golden stars
+- 45 stars unlock Champion’s crown
+
+At 30 stars, Endless becomes available on every map and chapter. It starts with Medium resources and continues beyond wave 20 with growing groups and a boss every ten waves. Each cleared wave pays the Medium coin rate. Every fifth wave adds one diamond. Each map and chapter keeps a separate record of waves cleared. Endless grants no campaign stars or full-clear bonus.
 
 At level 1 before armor, Pea Sprout deals 16 damage per second, Bell Hive 50, and Moonshroom 165 rising to 330 on a sustained target. Stormcap deals up to 180 damage across four targets every 1.6 seconds. Farms, control and support towers reward different strategies. Coin price controls permanent access, while planting costs in spores limit how early powerful towers can enter a run.
 
@@ -55,7 +72,7 @@ Run `node progression.mjs` to compare three fixed placement plans on every Chapt
 3. Honeycomb Hills pays 360. Buy Flintcap for 350 and keep 50.
 4. Use Bell Hive and Flintcap on Spiderwood and Picnic. After all five wins you have 1,130 coins without repeat wins or daily rewards.
 
-Run `node check-campaign.mjs` to test a complete route from a fresh save. It checks unlocks, purchases, loadouts, rank costs and victories in sequence. It clears Easy first, then earns Moonshroom through the first four maps on Medium and all three Sunny Meadows chapters on Hard.
+Run `node check-campaign.mjs` to test a complete route from a fresh save. It checks unlocks, purchases, loadouts, rank costs and victories in sequence. It clears Easy first, then plays the first four maps on Medium and Sunny Meadows on Hard before returning to Picnic Medium.
 
 ### Final challenge
 

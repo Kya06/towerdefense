@@ -60,7 +60,7 @@ export function combat(i, impact, kill) {
   limits.set(key, ctx.currentTime + (impact ? 0.095 : 0.115));
   const p = 0.94 + Math.random() * 0.12;
   if (impact) {
-    if (i === 1 || i === 6) {
+    if (i === 1 || i === 6 || i === 17) {
       tone(156 * p, 32, 0.38, 0.17);
       rustle(420, 0.36, 0.19);
     } else if (i === 2 || i === 11) {
@@ -84,12 +84,14 @@ export function combat(i, impact, kill) {
       tone(1020 * p, 350, 0.057, 0.024);
       break;
     case 1:
+    case 17:
     case 6:
       tone(100 * p, 243, 0.22, 0.1, "triangle");
       rustle(340, 0.17, 0.12);
       break;
     case 2:
     case 11:
+    case 19:
     case 12:
       tone(i === 11 ? 440 : 760, 1190 * p, 0.25, 0.053);
       tone(1320 * p, 1760, 0.23, 0.023, "sine", 0.047);

@@ -12,7 +12,7 @@ test("tower categories group attacks, status effects, income and team support", 
     "Effect",
     "Farm",
     "Shooter",
-    "Blast radius",
+    "Splash",
     "Support",
   ]);
   assert.deepEqual(
@@ -21,9 +21,9 @@ test("tower categories group attacks, status effects, income and team support", 
   );
   assert.deepEqual(
     grouped.Support.map((t) => t.id),
-    ["drumroot", "wind_lily", "ember_rose"],
+    ["drumroot", "wind_lily", "ember_rose", "mirror_orchid", "elder_oak"],
   );
-  for (const role of ["Shooter", "Blast radius", "Effect"])
+  for (const role of ["Shooter", "Splash", "Effect"])
     assert.ok(grouped[role].length > 1);
 });
 test("starter ownership, purchase guard and five slots", () => {
@@ -86,7 +86,7 @@ test("unprotected Heartshroom falls and completed wave rewards remain", () => {
   assert.equal(r.earned, 10);
 });
 test("every shop and starter model has a usable effect", () => {
-  assert.equal(types.length, 16);
+  assert.equal(types.length, 20);
   for (const t of types) {
     const r = g.run(g.difficulties[0]);
     const a = g.build(r, t, { x: -33, z: -17 });
@@ -116,6 +116,8 @@ test("every shop and starter model has a usable effect", () => {
       assert.equal(r.cash, cash + 55 + 51);
     } else if (t.i === 14) assert.equal(g.effectiveRange(r, other), 9.5);
     else if (t.i === 15) assert.ok(Math.abs(other.aura.boost - 0.15) < 1e-6);
+    else if (t.i === 16) assert.equal(a.source, other);
+    else if (t.i === 18) assert.equal(other.aura.boost, 0.08);
     else assert.ok(shots.includes(t.i), t.name);
   }
 });
@@ -333,7 +335,7 @@ test("the field guide shows star and level bonuses for damage and support", () =
   assert.equal(stats(5)["Poison / sec"], 13.64);
   assert.equal(stats(8, 3, 2)["Hold time"], 2.75);
   assert.deepEqual(stats(9, 3, 3), { "Spores / wave": 174 });
-  assert.equal(stats(10, 3, 2)["Ally speed"], 37.5);
+  assert.equal(stats(10, 3, 2)["Attack speed"], 37.5);
   for (const type of types) {
     for (const level of [1, 2, 3]) {
       const rows = g.towerStats({ type, level, starCount: 0 });
@@ -348,7 +350,7 @@ test("the field guide shows star and level bonuses for damage and support", () =
     }
   }
 });
-test("all 32 paths lock per tower, spend spores once and end at six", () => {
+test("all 40 paths lock per tower, spend spores once and end at six", () => {
   for (const type of types)
     for (const path of ["A", "B"]) {
       const r = g.run(g.difficulties[0]);
@@ -410,6 +412,155 @@ test("Queen Guard prefers bosses and Obsidian prefers armored beetles", () => {
     g.step(r, 0.01);
     assert.equal(tower.last.k, priority);
   }
+});
+test("Queen Guard and Wild Bramble reward only beetles and bosses", () => {
+  const r = g.run(g.difficulties[0], {}, g.maps[3]);
+  r.cash = 10000;
+  const spot = { x: 50, z: -34 },
+    wide = (i) => ({ ...types[i], range: 500 });
+  const hive = g.build(r, wide(4), spot);
+  Object.assign(hive, { level: 6, path: "B", cd: 9 });
+  g.begin(r);
+  const w = r.waves[0];
+  w.queue = [3, 0, 1];
+  for (let n = 0; n < 3; n++) {
+    w.timer = 0;
+    g.step(r, 0.001);
+  }
+  // The beetle spawned last, so the spider and ant are nearer the exit.
+  assert.deepEqual(
+    r.bugs.map((b) => b.k),
+    [3, 0, 1],
+  );
+  hive.cd = 0;
+  g.step(r, 0.001);
+  assert.equal(hive.last.k, 1);
+  const bugs = [...r.bugs],
+    hits = {};
+  for (const k of [0, 3]) {
+    r.flights = [];
+    const b = bugs.find((b) => b.k === k);
+    Object.assign(b, { hp: b.max, pending: 0 });
+    r.bugs = [b];
+    hive.cd = 0;
+    g.step(r, 0.001);
+    hits[k] = b.pending;
+  }
+  assert.ok(hits[0] > 0);
+  assert.equal(hits[3], hits[0]);
+
+  const paid = (k) => {
+    const run = g.run(g.difficulties[0], {}, g.maps[3]);
+    run.cash = 10000;
+    Object.assign(g.build(run, wide(12), spot), { level: 6, path: "B" });
+    g.begin(run);
+    run.waves[0].queue = [k, 0];
+    g.step(run, 0.001);
+    Object.assign(run.bugs[0], { hp: 0 });
+    const before = run.cash;
+    g.step(run, 0);
+    return run.cash - before;
+  };
+  // Spiders pay 9 and beetles 8. Only the beetle adds the elite bonus.
+  assert.equal(paid(3) - paid(0), 5);
+  assert.ok(paid(1) - paid(0) > 20);
+});
+test("roots never speed up a chilled boss, in either order", () => {
+  const distance = (effects, seconds = 1) => {
+    const r = g.run(g.difficulties[0]);
+    g.begin(r);
+    r.waves[0].queue = [2];
+    g.step(r, 0);
+    const b = r.bugs[0];
+    for (const effect of effects) Object.assign(b, effect);
+    const from = b.s;
+    for (let n = 0; n < seconds * 60; n++) g.step(r, 1 / 60);
+    return (b.s - from) / b.speed;
+  };
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 0.03, a + " " + b);
+  const root = { root: 9 },
+    glacier = { slow: 9, chill: 0.6 },
+    frost = { slow: 9, chill: 0.3 };
+  close(distance([root]), 0.75);
+  close(distance([glacier]), 0.625);
+  close(distance([root, glacier]), 0.625);
+  close(distance([glacier, root]), 0.625);
+  close(distance([frost, root]), 0.75);
+  // The root ends first, then the chill.
+  close(distance([{ root: 1 }, { slow: 2, chill: 0.6 }], 3), 0.625 * 2 + 1);
+  close(distance([{ root: 2 }, { slow: 1, chill: 0.6 }], 3), 0.625 + 0.75 + 1);
+});
+test("a straggler from an older wave does not block the next early call", () => {
+  const r = g.run(g.difficulties[0]);
+  g.begin(r);
+  g.step(r, 0);
+  const straggler = r.bugs[0];
+  Object.assign(straggler, { speed: 0, hp: 1e9 });
+  Object.assign(r.waves[0], { queue: [], remaining: 1 });
+  assert.ok(g.begin(r));
+  assert.equal(g.earlyBonus(r), 0);
+  Object.assign(r.waves[1], { queue: [], remaining: 0 });
+  g.step(r, 0);
+  assert.deepEqual(
+    r.waves.map((w) => w.number),
+    [1],
+  );
+  assert.equal(g.earlyBonus(r), 1);
+  const cash = r.cash;
+  assert.ok(g.begin(r));
+  assert.equal(r.cash, cash + 1);
+  assert.equal(r.wave, 3);
+  // Nothing is left to call after the last wave.
+  r.wave = r.d.waves;
+  assert.equal(g.earlyBonus(r), 0);
+});
+test("a damaged save is kept and the last good one comes back", () => {
+  const disk = (start = {}) => {
+    const data = new Map(Object.entries(start));
+    return {
+      data,
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => data.set(k, v),
+    };
+  };
+  const open = (d) => g.openSave(() => d, "save", 7);
+  assert.equal(open(disk()).status, "new");
+
+  const good = JSON.stringify({ ...g.fresh(), coins: 321, medals: [0] });
+  const d = disk({ save: good });
+  assert.equal(open(d).status, "ok");
+  assert.equal(d.data.get("save-previous"), good);
+  for (const broken of [good.slice(0, 40), "[]", "null", '{"medals":4}']) {
+    d.data.set("save", broken);
+    const back = open(d);
+    assert.equal(back.status, "restored");
+    assert.equal(back.profile.coins, 321);
+    assert.equal(d.data.get("save-damaged-7"), broken);
+    assert.equal(d.data.get("save-previous"), good);
+  }
+
+  const alone = open(disk({ save: "{" }));
+  assert.equal(alone.status, "reset");
+  assert.ok(alone.writable);
+  assert.deepEqual(alone.profile.medals, []);
+
+  // With no room for the copy, the original must stay where it is.
+  const full = disk({ save: "{" });
+  full.setItem = () => {
+    throw Error("QuotaExceededError");
+  };
+  assert.equal(open(full).writable, false);
+  assert.equal(
+    g.openSave(() => {
+      throw Error("SecurityError");
+    }, "save").status,
+    "unavailable",
+  );
+  // A missing value falls back to its default and old currencies still convert.
+  const old = open(disk({ save: '{"amber":87,"medals":null}' }));
+  assert.equal(old.status, "old");
+  assert.equal(old.profile.coins, 87);
+  assert.deepEqual(old.profile.medals, []);
 });
 test("AZERTY is the default and a later WASD choice persists", () => {
   assert.ok(g.fresh().azerty);
@@ -559,7 +710,7 @@ test("every tower gate checks stars and purchases spend only coins", () => {
     g.maps.flatMap(map => map.chapters.map((_, c) => g.medalId(map, d, c))));
   const towers = types.slice(3).sort((a, b) => a.requiredStars - b.requiredStars);
   assert.deepEqual(towers.map(t => t.requiredStars),
-    [1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 22, 26, 30]);
+    [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 20, 22, 24, 25]);
   for (const [i, t] of towers.entries()) {
     assert.ok(t.price > (towers[i - 1]?.price ?? 0));
     const n = t.requiredStars;
@@ -765,4 +916,97 @@ test("enemy catalog lists first encounters in campaign order including the first
     assert.equal(e.armor, stats.armor);
     assert.ok(e.speed > 0 && e.damage > 0 && e.reward > 0);
   }
+});
+
+test("every star grants one tower, skin, decoration or Endless", () => {
+  const rewards = [
+    ...types.slice(3).map(t => t.requiredStars),
+    ...types.map(t => t.skinStars),
+    ...Object.keys(g.decorations).map(Number),
+    g.endlessStars,
+  ];
+  assert.deepEqual(rewards.sort((a,b) => a-b), Array.from({length:g.maxStars()}, (_,i) => i+1));
+  assert.ok(types.every(t => t.skinStars > t.requiredStars));
+  assert.equal(types.reduce((sum,t) => sum + t.price, 0), 28195);
+});
+
+test("Endless continues past wave 30 and banks separate records", () => {
+  const p = g.fresh(), r = g.run(g.endless, {}, g.maps[1], 2);
+  r.cleared = r.wave = 29;
+  g.begin(r);
+  Object.assign(r.waves[0], {queue:[], remaining:0});
+  g.step(r, .01);
+  assert.equal(r.wave,31);
+  assert.equal(r.diamonds,1);
+  assert.equal(r.earned,16);
+  assert.equal(g.recordProgress(p,r),false);
+  r.cleared = 1;
+  g.recordProgress(p,r);
+  assert.equal(p.endlessBest[g.endlessKey(r.map,2)],30);
+  assert.deepEqual(g.progress(p),g.progress(g.fresh()));
+});
+
+function canopyRun() {
+  const r = g.run(g.difficulties[0]);
+  r.cash = 20000;
+  g.begin(r);
+  g.step(r,.01);
+  Object.assign(r.bugs[0],{speed:0, hp:5000, max:5000});
+  r.waves[0].timer = 60;
+  return r;
+}
+
+test("orchids copy a real attacker from their own position and stop on sale", () => {
+  const r = canopyRun();
+  const orchid = g.build(r,types[16],{x:-33,z:-17});
+  const other = g.build(r,types[16],{x:-30,z:-17});
+  assert.equal(g.mirrorSource(r,orchid),null);
+  const pea = g.build(r,types[0],{x:-33,z:-20});
+  pea.cd = 5;
+  g.step(r,.01);
+  assert.equal(orchid.source,pea);
+  assert.equal(other.source,pea);
+  assert.ok(r.flights.some(s => s.i===0 && s.x===orchid.x && s.z===orchid.z));
+  r.towers.pop();
+  g.step(r,.01);
+  assert.equal(orchid.source,null);
+});
+
+test("oak counts different attackers once and overlapping oaks do not double it", () => {
+  const r = canopyRun();
+  const oak = g.build(r,types[18],{x:-33,z:-17});
+  const pea = g.build(r,types[0],{x:-30,z:-17});
+  g.build(r,types[0],{x:-27,z:-17});
+  assert.equal(g.oakBonus(r,oak),.08);
+  g.build(r,types[1],{x:-33,z:-20});
+  g.build(r,types[18],{x:-30,z:-20});
+  g.step(r,.01);
+  assert.equal(pea.aura.boost,.16);
+});
+
+test("Eclipse marks amplify subsequent hits from other towers and expire", () => {
+  const r = canopyRun(), target = r.bugs[0];
+  const bloom = g.build(r,types[19],{x:-33,z:-17});
+  g.step(r,.01);
+  bloom.cd=10;
+  g.step(r,.55);
+  assert.equal(target.hp,4945);
+  assert.equal(target.mark,.25);
+  const pea = g.build(r,types[0],{x:-30,z:-17});
+  g.step(r,.01);
+  pea.cd=10;
+  g.step(r,.55);
+  assert.equal(target.hp,4935);
+  for (let i=0;i<240;i++) g.step(r,1/60);
+  assert.ok(target.markTime<=0);
+});
+
+test("Spore Cannon blasts nearby ground enemies and spares flyers", () => {
+  const r = canopyRun(), target = r.bugs[0];
+  r.bugs.push({...target}, {...target, flying:true});
+  const cannon = g.build(r,types[17],{x:-25,z:-12});
+  assert.ok(cannon);
+  g.step(r,.01);
+  g.step(r,.55);
+  assert.deepEqual(r.bugs.map(b => b.hp),[4790,4790,5000]);
 });

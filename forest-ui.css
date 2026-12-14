@@ -916,12 +916,14 @@ body svg.currency {
   font-weight: 750;
   white-space: nowrap;
 }
-#towerPanel button.grow:disabled {
-  opacity: 1;
+#towerPanel button.grow[aria-disabled="true"] {
+  scale: 1;
+  filter: none;
+  cursor: default;
   color: #e4ede8;
   background: #38534d;
 }
-#towerPanel button.grow:enabled:hover {
+#towerPanel button.grow[aria-disabled="false"]:hover {
   background: #d3f8b9;
   scale: 1;
   filter: none;
@@ -929,6 +931,10 @@ body svg.currency {
 #towerPanel button.grow:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
+}
+
+.panel:focus {
+  outline: 0;
 }
 
 #towerPanel .manage {
@@ -1015,8 +1021,7 @@ body svg.currency {
     padding: 4px;
   }
 }
-#towerPanel .grow.maxed:disabled {
-  opacity: 1;
+#towerPanel button.grow.maxed[aria-disabled="true"] {
   justify-content: center;
   color: #e3c88a;
   background: #132e29;
@@ -3249,4 +3254,69 @@ body svg.currency {
     margin: 8px 0;
     padding: 6px 0;
   }
+}
+
+/* The campaign footer stays compact on short phones. */
+#overlay .trailTotals button, #overlay .shopIdentity .skinToggle {
+  padding: 5px 9px;
+  min-height: 30px;
+  background: #204c42;
+  color: #dcffdf;
+  border: 1px solid #639683;
+  font: 650 13px var(--ui);
+}
+#overlay .shopIdentity .skinToggle { margin-top: 4px; }
+#overlay .difficultyCards:has([data-action="preview:3"]) {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 4px;
+}
+#overlay .difficulty[data-action="preview:3"] {
+  --tone: #e6c6ff;
+  --shade: #432f58;
+  --edge: #875ba8;
+}
+@media (max-width: 550px) {
+  #overlay .difficultyCards:has([data-action="preview:3"]) b { font-size: clamp(11px,3vw,14px); }
+  #overlay .difficultyCards:has([data-action="preview:3"]) .difficulty { gap: 1px; }
+}
+.rewardList {
+  list-style: none;
+  padding: 0;
+  max-height: 54dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  text-align: left;
+}
+.rewardList li {
+  display: grid;
+  grid-template-columns: 3em 1fr 22px;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff24;
+  font: 500 14px var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.rewardList li > span { color: #ffda7c; }
+.rewardList .earned > svg { color: #a7ef89; }
+#overlay :is(.skinToggle,.trailTotals button):focus-visible {
+  outline: 3px solid #fffba5;
+  outline-offset: 1px;
+}
+#meters .hp.marked div { background: #dd73ff; }
+#meters .hp.marked span { color: #fac2ff; }
+#towerPanel .teamEffect { color: #bef3b1; font-weight: 650; }
+#hud:has(.brand) .slot small {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.05;
+  text-wrap: balance;
+  align-items: flex-start;
+  top: calc(100% - 13px);
+  bottom: auto;
+}
+#hud:has(.brand) .dock { bottom: 23px; }
+@media (max-width: 720px) {
+  #hud:has(.brand) .slot small { top: calc(100% - 9px); font-size: 10px; }
+  #hud:has(.brand) .slot { width: min(17.6vw, 68px); }
 }

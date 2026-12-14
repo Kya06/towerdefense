@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
+<defs>
+<g id="cell"><path fill="#ffc346" d="M-21 0-10-18H10L21 0 10 18H-10Z"/><path fill="#b5501d" d="M-15 0-7-13H7L15 0 7 13H-7Z"/><path fill="#ff9510" d="M-14 1Q0-8 14 1L7 13H-7Z"/></g>
+<g id="bee"><ellipse fill="#c6f7fa" rx="8" ry="15" transform="rotate(-38) translate(0 -10)"/><ellipse fill="#d8fbff" rx="7" ry="13" transform="rotate(39) translate(0 -10)"/><ellipse fill="#ffbd2a" rx="17" ry="11"/><path stroke="#502943" stroke-width="6" d="M-7-9V9M4-10V10"/><circle fill="#492039" cx="13" r="7"/></g>
+</defs>
+<path fill="#46723c" d="M7 111Q35 59 71 86Q108 25 162 89Q195 83 215 110Q133 158 7 111Z"/>
+<path fill="#92ba3e" d="M12 108Q66 90 91 107Q132 85 211 107Q114 142 12 108Z"/>
+<g transform="translate(103 79) rotate(-12)"><use href="#cell"/><use href="#cell" x="-32" y="-18"/><use href="#cell" x="-32" y="18"/><use href="#cell" y="-36"/><use href="#cell" x="32" y="-18"/><use href="#cell" x="32" y="18"/><use href="#cell" y="36"/></g>
+<use href="#bee" transform="translate(166 42) rotate(-22)"/><use href="#bee" transform="translate(36 77) scale(.7)"/></svg>

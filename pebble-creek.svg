@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">
+  <defs>
+    <g id="tree">
+      <path d="M0 0V-30" stroke="#925a3e" stroke-width="6"/>
+      <path fill="#328669" d="M-21-14L-12-30H-17L-8-43H-12L0-64L12-43H8L17-30H12L21-14Q0-8-21-14"/>
+      <path fill="#65b96c" d="M-17-30L-8-43H-12L0-64L12-43H8L17-30Q0-24-17-30"/>
+      <path fill="#a2d864" d="M-12-43L0-64L12-43Q0-39-12-43"/>
+    </g>
+    <g id="rock"><path fill="#667d83" d="M-12 0Q-10-12 1-11Q11-11 13 1Q11 6-7 5Q-13 5-12 0"/><path fill="#abbeb3" d="M-11-2Q-4-16 7-8L2-2Z"/></g>
+  </defs>
+  <path fill="#468c5e" d="M9 87Q17 61 37 60Q47 31 75 54Q93 41 110 52Q134 35 145 61Q167 61 171 87Q152 110 86 111Q24 108 9 87"/>
+  <path fill="#94ce5f" d="M9 87Q29 61 79 64L116 59Q157 63 171 87Q126 109 57 102Q23 99 9 87"/>
+  <use href="#tree" transform="translate(55 69) scale(.76)"/>
+  <use href="#tree" transform="translate(34 79) scale(.58)"/>
+  <use href="#tree" transform="translate(130 73)"/>
+  <use href="#tree" transform="translate(151 76) scale(.56)"/>
+  <path fill="#39afbc" d="M85 50Q95 45 105 50Q75 56 105 70Q140 87 120 95Q105 101 124 108Q94 119 56 109Q36 98 68 89Q90 83 77 73Q62 55 85 50"/>
+  <path fill="#74dfdb" d="M92 78Q119 85 93 93Q60 102 93 113Q73 114 56 109Q36 98 68 89Q87 83 77 73Z"/>
+  <path d="M66 100L80 98M97 91L107 89M84 106L94 107" stroke="#e1fff0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M49 72Q89 46 132 72" fill="none" stroke="#8c4a31" stroke-width="16"/>
+  <path d="M49 68Q89 42 132 68" fill="none" stroke="#efab55" stroke-width="12"/>
+  <path d="M65 55L68 66M80 50L82 62M98 50L97 62M115 54L111 65" stroke="#c67940" stroke-width="3"/>
+  <path d="M50 54Q89 28 130 54" stroke="#ffcd75" stroke-width="5" fill="none"/>
+  <path d="M50 48V73M75 38V61M105 38V61M130 48V73" stroke="#ac5e36" stroke-linecap="round" stroke-width="8"/>
+  <path d="M50 48H51M75 38H76M105 38H106M130 48H131" stroke="#ffda87" stroke-linecap="round" stroke-width="7"/>
+  <use href="#rock" transform="translate(51 86)"/><use href="#rock" transform="translate(35 90) scale(.6)"/>
+  <use href="#rock" transform="translate(135 94) scale(.9)"/><use href="#rock" transform="translate(150 90) scale(.55)"/>
+  <path fill="#ffed99" d="M91 13Q92 22 98 23Q92 24 91 32Q90 24 84 23Q90 22 91 13M109 24L111 28L115 29L111 30L109 34L108 30L104 29L108 28Z"/>
+</svg>

@@ -1,0 +1,22 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" preserveAspectRatio="none">
+  <defs>
+    <path id="pine" d="M0-22 -6-11H-3L-9-2H-1V2H1V-2H9L3-11H6Z"/>
+    <g id="stand" fill="#326254">
+      <use href="#pine" transform="translate(-16 3) scale(.8)"/>
+      <use href="#pine" transform="translate(15 5) scale(.65)"/>
+      <use href="#pine" transform="translate(0 -3) scale(1.2)"/>
+    </g>
+    <path id="ridge" d="M-20 92Q46 105 93 66T200 41Q270 53 302-12"/>
+  </defs>
+  <g fill="none" stroke="#285046" stroke-width="1.25">
+    <use href="#ridge"/><use href="#ridge" x="-14" y="-13"/><use href="#ridge" x="-34" y="-25"/>
+    <g transform="translate(600 300) rotate(180)">
+      <use href="#ridge"/><use href="#ridge" x="-14" y="-13"/><use href="#ridge" x="-34" y="-25"/>
+    </g>
+  </g>
+  <use href="#stand" x="68" y="58"/><use href="#stand" x="470" y="278"/>
+  <use href="#stand" transform="translate(237 94) scale(.8)"/>
+  <use href="#stand" transform="translate(374 224) scale(.85)"/>
+  <path d="M90 184Q120 70 154 66 M207 66Q240 70 270 184 M330 184Q360 70 393 66 M446 66Q480 70 510 184" fill="none" stroke="#83ab91" stroke-dasharray="3 9" stroke-width="3" stroke-linecap="round"/>
+</svg>
+

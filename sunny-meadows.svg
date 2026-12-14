@@ -1,0 +1,32 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120">
+  <defs>
+    <g id="daisy">
+      <path d="M0 26Q3 10 0 0" fill="none" stroke="#87c955" stroke-width="3"/>
+      <path d="M1 22Q-10 21-12 11Q-2 10 1 22M1 17Q4 6 13 8Q12 16 1 17" fill="#b9df66"/>
+      <path fill="#fff6d8" d="M-3-4C-9-17 8-17 3-4C15-13 18 2 5 2C17 11 2 17 0 5C-3 18-17 10-5 2C-19 2-14-13-3-4"/>
+      <circle r="4.3" fill="#ffb534"/>
+    </g>
+  </defs>
+  <circle cx="124" cy="33" r="20" fill="#ffdb78"/>
+  <path d="M124 3V7M96 16L100 19M146 12L142 16M150 31H155" stroke="#ffdb78" stroke-width="3" stroke-linecap="round"/>
+  <path fill="#3c835f" d="M15 90Q4 67 31 69Q28 52 47 54Q48 35 73 44L94 78Q103 50 120 58Q144 47 147 70Q178 70 160 94Z"/>
+  <path fill="#518e47" d="M9 90Q83 42 171 91Q162 111 88 113Q23 111 9 90"/>
+  <path fill="#97cc54" d="M9 90Q68 39 171 90Q127 113 53 102Q23 100 9 90"/>
+  <ellipse cx="82" cy="91" rx="35" ry="7" fill="#679e41"/>
+  <g transform="rotate(-7 81 57)">
+    <ellipse cx="81" cy="53" rx="36" ry="11" fill="#ea9a54"/>
+    <path fill="#ffdf9d" d="M68 48Q69 61 61 79C55 101 108 100 102 79Q94 58 95 48"/>
+    <path fill="#fff1c7" d="M71 59L91 60Q91 67 96 79Q99 91 79 92Q59 90 66 77Z"/>
+    <g fill="#4a3228"><ellipse cx="73" cy="72" rx="2.3" ry="3.5"/><ellipse cx="89" cy="72" rx="2.3" ry="3.5"/></g>
+    <path d="M78 76Q81 80 84 76" stroke="#4a3228" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <g fill="#ffa383"><ellipse cx="68" cy="77" rx="4" ry="2"/><ellipse cx="94" cy="77" rx="4" ry="2"/></g>
+    <path fill="#e25939" d="M43 52C42 37 61 13 81 13C101 13 118 36 119 51Q119 57 113 55Q83 49 49 56Q43 58 43 52"/>
+    <path fill="#ff9046" d="M46 49Q56 11 86 15Q65 18 58 46Z"/>
+    <g fill="#fff0bd"><ellipse cx="71" cy="29" rx="8" ry="6"/><ellipse cx="96" cy="38" rx="6" ry="5"/><circle cx="59" cy="44" r="4"/><circle cx="88" cy="23" r="3"/></g>
+  </g>
+  <use href="#daisy" transform="translate(36 68) rotate(-13) scale(.8)"/>
+  <use href="#daisy" transform="translate(135 65) rotate(12)"/>
+  <use href="#daisy" transform="translate(114 83) scale(.62)"/>
+  <path d="M48 99L44 92L51 96L55 89L56 100M146 91L143 83L149 87L155 81L153 91" fill="#41804c"/>
+  <g fill="#fff3a6"><circle cx="63" cy="101" r="2"/><circle cx="121" cy="98" r="2.5"/><circle cx="27" cy="92" r="2"/></g>
+</svg>

@@ -1,0 +1,68 @@
+﻿"""Run in Blender 4.4 after the tower scripts. +Y in Three.js is up."""
+from pathlib import Path
+src=Path(__file__).with_name('paths.py').read_text(encoding="utf-8-sig")
+exec(src.split('for i,name in enumerate(names):\n    for path')[0])
+gallery=[]
+def export():
+    gallery.append(save())
+
+for name,c,trim in [('Pea','87ed28','319433'),('Golden Pea','ffca21*','ef7915')]:
+    start(name)
+    ball((0,0,0),(.235,.218,.231),c,n=14)
+    ball((-.087,-.166,.119),(.063,.036,.048),'fcffd6*',n=8)
+    for s in sides:
+        ball((s*.092,.155,.084),(.084,.045,.146),trim,rot=(0,s*.83,0),n=8)
+    rod((0,.15,.09),(.018,.226,.188),.029,trim,.019)
+    export()
+start('Spore Bomb')
+ball((0,0,-.106),(.208,.208,.228),milk)
+ball((0,0,.043),(.373,.373,.202),'ef3821')
+for j in range(6):ball(radial(j*pi/3,.265,.174),(.064,.064,.043),milk,n=8)
+rod((0,0,.22),(.074,0,.395),.039,ink)
+ball((.074,0,.395),.072,sun,n=8)
+export()
+start('Frost Flake')
+for j in range(6):
+    a=j*pi/3
+    rod((0,0,0),(.34*sin(a),0,.34*cos(a)),.067,frost,.018, n=5)
+    for s in sides:
+        rod((.19*sin(a),0,.19*cos(a)),(.29*sin(a+s*.31),0,.29*cos(a+s*.31)),.035,'56bdff',.015,n=5)
+ball((0,0,0),.108,'eaffff*',n=8)
+export()
+start('Rose Thorn')
+rod((0,.25,0),(0,-.512,0),.13,'ffe6aa',.007)
+for s in sides:ball((s*.092,.22,0),(.08,.207,.062),'fb325c',rot=(0,0,-s*.59),n=8)
+export()
+start('Honey Bee')
+bee(0,0,0,'ffbc16')
+export()
+start('Venom Bud')
+ball((0,0,0),.21,'a134e6')
+for j in range(5):ball(radial(j*2*pi/5,.153,.065),(.08,.08,.157),'ccff25*',n=8)
+ball((0,0,.19),.124,'f891ff*',n=8)
+export()
+start('Cinder')
+ball((0,0,0),.28,'492636',n=8)
+for j in range(6):gem(radial(j*pi/3,.19,-.19),.114,.43,'ff5a14*',.32*sin(j))
+export()
+start('Thunder Rune')
+chain([(-.15,0,-.36),(.12,0,.04),(-.12,0,.04),(.16,0,.354)],.074,frost)
+export()
+start('Vine Knot')
+for s in sides:ball((s*.116,0,.035),(.11,.074,.274),green,rot=(0,s*.67,0),n=8)
+ball((0,-.06,-.082),.165,'33ffcd*',n=8)
+export()
+start('Moon Shard')
+crescent(0,0,0,.27,'eab3ff*')
+export()
+start('Sun Star')
+for j in range(5):
+    a=j*2*pi/5
+    rod((0,0,0),(.313*sin(a),0,.313*cos(a)),.12,sun,.011,n=5)
+ball((0,0,0),.136,milk,n=8)
+export()
+start('Impact Petal')
+ball((0,0,0),(.078,.046,.16),'ffffff*',n=6)
+export()
+for j,obj in enumerate(gallery):obj.location=Vector(((j%5)*1.24,0,-(j//5)*1.22))
+b.ops.wm.save_as_mainfile(filepath=str(out/'Projectiles.blend'),compress=True)

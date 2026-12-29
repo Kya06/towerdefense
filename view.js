@@ -575,7 +575,6 @@ const sigils = {
     "#ffb326",
     "M-45 -25H45L52 46Q0 62 -52 46Z M-21 -12V-33A21 21 0 0 1 21 -33V-12",
   ],
-  quests: ["#afff45", "M-44 -52H44V52H-44Z M-24 0L-6 19 26 -20"],
   hats: [
     "#ff7ac4",
     "M-72 23Q0 67 72 23Q0 -7 -72 23Z M-43 12Q-38 -52 0 -53Q38 -52 43 12",
@@ -628,13 +627,12 @@ function makeCircle({ id, x, z, radius }) {
   return mesh;
 }
 const villageCircles = circles.filter((c) => c !== portalStone).map(makeCircle);
-// The front plank follows the awning (or the quest board's roof beam).
+// The front plank follows the awning.
 function stallSign(site) {
-  const board = site.id === "quests";
   const tall = site.id === "hats" || site.id === "trails";
-  const depth = board ? 0.77 : tall ? 3.39 : 3.53;
-  const height = board ? 2.93 : tall ? 2.69 : 2.55;
-  const width = board ? 2.96 : 3.55;
+  const depth = tall ? 3.39 : 3.53;
+  const height = tall ? 2.69 : 2.55;
+  const width = 3.55;
   const canvas = document.createElement("canvas");
   canvas.width = 768;
   canvas.height = 192;

@@ -224,15 +224,13 @@ try {
   }
   await click("close");
   await click("guide");
-  await click("visit:2");
-  await page.keyboard.down("z");
-  await page.locator("#questList").waitFor({ timeout: 8000 });
-  await page.keyboard.up("z");
+  assert.equal(await page.locator(".destination").count(), 5);
+  await click("quests");
+  await page.locator("#questList").waitFor();
   await click("toggleQuests");
-  await page.waitForTimeout(300);
   assert.ok(await page.locator("#questList").isHidden());
   await click("guide");
-  await click("visit:5");
+  await click("visit:4");
   await page.keyboard.press("e");
   await page.locator(".enemyPage").waitFor();
   await snap("enemy-catalog");
@@ -529,14 +527,14 @@ try {
   assert.equal(saved.azerty, false);
   assert.equal(saved.daily.upgrades, 5);
   await click("guide");
-  await click("visit:3");
+  await click("visit:2");
   await page.locator("#interact").waitFor();
   await snap("hats");
   await click("interact");
   await click("hatsItem:1");
   await click("close");
   await click("guide");
-  await click("visit:4");
+  await click("visit:3");
   await snap("trails");
   await page.keyboard.press("e");
   await click("trailsItem:1");

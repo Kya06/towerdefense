@@ -97,6 +97,21 @@ try {
     }
     await page.keyboard.press("Escape");
   });
+  await check("Sliding off a pressed slot does not bring its tip back", async () => {
+    const tip = page.locator("#towerTip");
+    await page.locator('[data-action="slot:1"]').hover();
+    assert.ok(await tip.isVisible());
+    await page.mouse.down();
+    await page.mouse.move(700, 300);
+    await page.mouse.up();
+    await page.keyboard.press("m");
+    await page.keyboard.press("Escape");
+    assert.ok(await tip.isHidden());
+    await page.locator('[data-action="slot:1"]').focus();
+    assert.ok(await tip.isVisible());
+    await page.evaluate(() => document.activeElement.blur());
+    assert.ok(await tip.isHidden());
+  });
   await check("Repeated Enter upgrades without starting wave 1", async () => {
     await level(page);
     await plant(page, 230);

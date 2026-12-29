@@ -56,7 +56,6 @@ import {
   Star,
   Check,
   ChevronRight,
-  ScrollText,
   Sparkles,
   Shirt,
   Compass,
@@ -186,7 +185,7 @@ function role(t, compact = false) {
     "</span>"
   );
 }
-const siteIcons = [Store, Sun, ScrollText, Shirt, Sparkles, Bug];
+const siteIcons = [Store, Sun, Shirt, Sparkles, Bug];
 let pitch = 0,
   lastQuestSecond = 0,
   touching = null;
@@ -1381,6 +1380,11 @@ hud.addEventListener("pointerover", (el) => {
 hud.addEventListener("pointerout", (el) => {
   slotOf(el.target) !== slotOf(el.relatedTarget) && hideTip();
 });
+// Only the keyboard focuses a slot. A mouse press that slid off used to leave
+// focus behind, and the next redraw then reopened the tip.
+hud.addEventListener("mousedown", (el) => {
+  if (slotOf(el.target)) el.preventDefault();
+});
 hud.addEventListener("focusin", (el) => showTip(slotOf(el.target)));
 hud.addEventListener("focusout", hideTip);
 window.addEventListener("resize", hideTip);
@@ -1956,6 +1960,7 @@ window.addEventListener(
 );
 function lostFocus() {
   clearInput();
+  hideTip();
   if (r?.active && !mode) pause();
 }
 window.addEventListener("blur", lostFocus);
@@ -2120,18 +2125,6 @@ function gather() {
     if (activeCircle) {
       sound(659, 0.18);
       action(activeCircle.id);
-      if (activeCircle.id === "quests") {
-        const list = $("#questList");
-        list.scrollTop = 0;
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-          list.animate(
-            [
-              { outline: "2px solid #fff098" },
-              { outline: "2px solid transparent" },
-            ],
-            850,
-          );
-      }
     }
   }
   const spring = springs.find((a) => game.dist(p, a) < 1.06);

@@ -26,7 +26,6 @@ export function village(emit, rand) {
     HatHouse: 4,
     WispHouse: 4,
     BugLibrary: 4,
-    Noticeboard: 2,
     Lamppost: 1.4,
     Fence: 1.4,
     Nut: 1,

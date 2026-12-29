@@ -32,16 +32,6 @@ export const sites = [
     radius: 5.5,
   },
   {
-    id: "quests",
-    name: "Daily quests",
-    sign: "Quests",
-    ...marketSite(1.34),
-    model: "Noticeboard",
-    scale: 1.42,
-    offset: 1.4,
-    radius: 1.24,
-  },
-  {
     id: "hats",
     name: "Acorn Atelier",
     sign: "Hats",
@@ -100,8 +90,8 @@ export const springs = [
 export const buttons = [
   { x: -9, z: 3 },
   { ...springs[1], high: true },
-  inFront(sites[3], 2.9),
-  inFront(sites[4], 2.9),
+  inFront(sites.find((site) => site.id === "hats"), 2.9),
+  inFront(sites.find((site) => site.id === "trails"), 2.9),
   { ...springs[2], high: true },
 ];
 export const stock = {

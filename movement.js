@@ -207,9 +207,6 @@ export class Terrain {
         rail(1.83, 2.7, 0.58, 3.14, 2.53);
         for (const a of [-1.8, 1.8]) add(a, 2.66, 0.125, 2.88);
         break;
-      case "Noticeboard":
-        rail(1.52, 0, 0.22, 3.62);
-        break;
       case "SunBanner":
         add(0, 0, 0.1, 3.37);
         break;
